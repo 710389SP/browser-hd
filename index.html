@@ -94,9 +94,11 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 .bpmbox{padding:4px 16px 10px;text-align:center}
 .bpm{font-size:60px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .bpm small{font-size:17px;font-weight:600;color:var(--mute);letter-spacing:0}
-.dots{display:flex;gap:10px;justify-content:center;margin:12px 0 2px}
-.dots i{width:16px;height:16px;border-radius:50%;background:var(--fill);transition:background .05s}
-.dots i.hit{background:var(--accent)}.dots i.hit.a{background:var(--up)}
+.dots{display:flex;gap:8px;justify-content:center;margin:14px 0 4px;height:42px}
+.dots i{width:42px;height:42px;border-radius:50%;background:var(--fill);color:var(--mute);font-style:normal;font-size:18px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px transparent}
+.dots i.a{box-shadow:inset 0 0 0 2px var(--up);color:var(--up)}
+.dots i.hit{background:var(--accent);color:#fff;animation:beatfx .18s ease-out}.dots i.hit.a{background:var(--up);color:#fff;box-shadow:none}
+@keyframes beatfx{0%{transform:scale(1.18)}100%{transform:scale(1)}}
 .mrow{display:flex;gap:10px;padding:12px 16px 6px}
 .mbtn{flex:1 1 0;min-height:68px;padding:0 12px;border-radius:16px;border:0;background:var(--fill);font-size:19px;font-weight:700;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .mbtn.go{background:var(--green);color:#fff;transition:background .2s}
@@ -531,7 +533,7 @@ $('nat7').addEventListener('change',drawRef);
 /* metronome */
 let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
 const RH={q:[1],e:[1,1],t:[1,1,1],s:[1,1,1,1],ess:[1,0,1,1],sse:[1,1,1,0],ds:[1,0,0,1],sh:[1,0,1],off:[0,1]};
-function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'></i>').join('')}
+function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'>'+(n>1?i+1:'')+'</i>').join('')}
 const CG=()=>S.mvol*S.mvol*3;
 function click(t,lv){
   const k=S.csnd,amp=lv===2?1:lv===1?.7:.38,g=ctx.createGain();g.connect(clk);
@@ -589,7 +591,11 @@ function rewind(){
 function vis(){
   const lat=(ctx.outputLatency||ctx.baseLatency||0),now=ctx.currentTime-lat;
   let hit=null;while(marks.length&&marks[0].t<=now)hit=marks.shift();
-  if(hit){const ds=$('dots').children;[...ds].forEach((d,i)=>d.classList.toggle('hit',i===hit.b));setTimeout(()=>{[...ds].forEach(d=>d.classList.remove('hit'))},110)}
+  if(hit){
+    // 今の拍は次の拍まで光らせたままにする（1拍目は赤、ほかはオレンジ）
+    const ds=[...$('dots').children];ds.forEach(d=>d.classList.remove('hit'));const d=ds[hit.b];
+    if(d){void d.offsetWidth;d.classList.add('hit');if(ds.length===1)setTimeout(()=>d.classList.remove('hit'),150)}
+  }
   if(mOn)raf=requestAnimationFrame(vis);
 }
 function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];steps=[];
