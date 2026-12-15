@@ -41,8 +41,8 @@ h1{font-size:34px;line-height:1.1;margin:0;font-weight:700;letter-spacing:.005em
 .seg[data-v=et] .th{transform:translateX(100%)}
 .seg button{position:relative;z-index:1;border:0;background:none;padding:0;font-size:16px;font-weight:600;color:var(--mute);transition:color .2s}
 .seg button[aria-pressed=true]{color:#fff}
-.chips{grid-area:n;display:flex;flex-wrap:nowrap;gap:8px;height:46px;overflow-x:auto;overflow-y:hidden;align-items:center;overscroll-behavior:contain;scrollbar-width:none}
-.chip{flex:none;width:84px;display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:2px;background:var(--glass2);border:1px solid var(--rim);border-radius:12px;padding:4px 5px;line-height:1.2;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.chips{grid-area:n;display:flex;flex-wrap:nowrap;gap:8px;height:52px;padding:0 1px;overflow-x:auto;overflow-y:hidden;align-items:center;overscroll-behavior:contain;scrollbar-width:none}
+.chip{flex:none;width:84px;height:44px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-content:center;align-items:baseline;column-gap:2px;background:var(--glass2);border:1px solid var(--rim);border-radius:12px;padding:0 5px;line-height:1.2;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .chip b{font-size:17px;font-weight:700;white-space:nowrap}
 .chip .s{grid-column:1/-1;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .chip .c{text-align:right;font-size:13.5px;letter-spacing:-.01em;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -204,13 +204,16 @@ let silentEl=null,msPaused=false,msWasM=false,msLast='';
 function msInit(){
   const M=navigator.mediaSession;if(!M)return;
   const pause=()=>{msPaused=true;msWasM=mOn;if(mOn)mStop();if(ctx)ctx.suspend().catch(()=>{});if(silentEl)silentEl.pause();M.playbackState='paused';msMeta()};
-  const play=()=>{msPaused=false;if(ctx)ctx.resume().catch(()=>{});if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}M.playbackState='playing';if(msWasM&&!mOn)mStart();msWasM=false;msMeta()};
+  const play=()=>{msPaused=false;if(ctx)ctx.resume().catch(()=>{});if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}M.playbackState='playing';msPos();if(msWasM&&!mOn)mStart();msWasM=false;msMeta()};
   try{M.setActionHandler('play',play)}catch(e){}
   try{M.setActionHandler('pause',pause)}catch(e){}
   try{M.setActionHandler('stop',pause)}catch(e){}
   for(const a of ['seekbackward','seekforward','seekto','previoustrack','nexttrack'])try{M.setActionHandler(a,null)}catch(e){}
-  M.playbackState='playing';msMeta();
+  M.playbackState='playing';msMeta();msPos();
+  if(silentEl)silentEl.addEventListener('playing',msPos);
 }
+// 長さを「終わりなし」と伝えて、再生バーを出さないようにする
+function msPos(){const M=navigator.mediaSession;if(!M||!M.setPositionState)return;try{M.setPositionState({duration:Infinity,playbackRate:1,position:0})}catch(e){try{M.setPositionState()}catch(_){}}}
 function msMeta(){
   const M=navigator.mediaSession;if(!M||!silentEl)return;
   const c=$('cname').textContent,t=(c&&c!=='—'?c:'和音なし')+(mOn?' · ♩='+S.bpm:'')+(msPaused?'（一時停止中）':'');
