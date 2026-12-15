@@ -99,8 +99,8 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 .pend #pArm line{stroke:var(--ink)}.pend .piv{fill:var(--ink)}.pend #pTip,.pend #pLamp{fill:var(--mute)}
 .pend #pTip.h,.pend #pLamp.h{fill:var(--accent)}.pend #pTip.h1,.pend #pLamp.h1{fill:var(--up)}
 .pend[data-v=needle] #pG,.pend[data-v=gauge] #pN{display:none}
-.dots{display:flex;gap:6px;justify-content:center;margin:8px 0 2px;height:30px}
-.dots i{width:30px;height:30px;border-radius:50%;background:var(--fill);color:var(--mute);font-style:normal;font-size:14px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px transparent}
+.dots{display:flex;gap:10px;justify-content:center;margin:8px 0 2px;height:14px}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--fill);color:var(--mute);font-style:normal;font-size:14px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px transparent}
 .dots i.a{box-shadow:inset 0 0 0 2px var(--up);color:var(--up)}
 .dots i.hit{background:var(--accent);color:#fff;animation:beatfx .18s ease-out}.dots i.hit.a{background:var(--up);color:#fff;box-shadow:none}
 @keyframes beatfx{0%{transform:scale(1.18)}100%{transform:scale(1)}}
@@ -541,7 +541,7 @@ $('nat7').addEventListener('change',drawRef);
 /* metronome */
 let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
 const RH={q:[1],e:[1,1],t:[1,1,1],s:[1,1,1,1],ess:[1,0,1,1],sse:[1,1,1,0],ds:[1,0,0,1],sh:[1,0,1],off:[0,1]};
-function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'>'+(n>1?i+1:'')+'</i>').join('')}
+function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'></i>').join('')}
 const CG=()=>S.mvol*S.mvol*3;
 function click(t,lv){
   const k=S.csnd,amp=lv===2?1:lv===1?.7:.38,g=ctx.createGain();g.connect(clk);
