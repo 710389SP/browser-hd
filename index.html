@@ -199,13 +199,31 @@ const $=id=>document.getElementById(id);
 let ctx=null,out=null,clk=null,curRoot=null,curDet=null;
 const pool=[],held=new Map(),muted=new Set(),waves={};
 function wave(n){if(!waves[n]){const im=new Float32Array(HARM[n]),re=new Float32Array(im.length);waves[n]=ctx.createPeriodicWave(re,im)}return waves[n]}
+let silentEl=null,msPaused=false,msWasM=false,msLast='';
+// ロック画面・通知の「再生中」表示と、そこからの再生／一時停止
+function msInit(){
+  const M=navigator.mediaSession;if(!M)return;
+  const pause=()=>{msPaused=true;msWasM=mOn;if(mOn)mStop();if(ctx)ctx.suspend().catch(()=>{});if(silentEl)silentEl.pause();M.playbackState='paused';msMeta()};
+  const play=()=>{msPaused=false;if(ctx)ctx.resume().catch(()=>{});if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}M.playbackState='playing';if(msWasM&&!mOn)mStart();msWasM=false;msMeta()};
+  try{M.setActionHandler('play',play)}catch(e){}
+  try{M.setActionHandler('pause',pause)}catch(e){}
+  try{M.setActionHandler('stop',pause)}catch(e){}
+  for(const a of ['seekbackward','seekforward','seekto','previoustrack','nexttrack'])try{M.setActionHandler(a,null)}catch(e){}
+  M.playbackState='playing';msMeta();
+}
+function msMeta(){
+  const M=navigator.mediaSession;if(!M||!silentEl)return;
+  const c=$('cname').textContent,t=(c&&c!=='—'?c:'和音なし')+(mOn?' · ♩='+S.bpm:'')+(msPaused?'（一時停止中）':'');
+  if(t===msLast)return;msLast=t;
+  try{M.metadata=new MediaMetadata({title:'ブラウザHD',artist:t,album:S.temper==='ji'?'純正律':'平均律',artwork:[{src:'icons/icon-192.png',sizes:'192x192',type:'image/png'},{src:'icons/icon-512.png',sizes:'512x512',type:'image/png'}]})}catch(e){}
+}
 function unlockIOS(){
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
   try{
-    const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    const n=80000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
     w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);
     for(let i=0;i<n;i++)v.setUint8(44+i,128);
-    const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));a.loop=true;a.volume=0.01;a.setAttribute('playsinline','');const p=a.play();if(p&&p.catch)p.catch(()=>{});
+    const a=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));silentEl=a;a.loop=true;a.volume=0.01;a.setAttribute('playsinline','');const p=a.play();if(p&&p.catch)p.catch(()=>{});msInit();
   }catch(e){}
 }
 function audio(){
@@ -376,7 +394,7 @@ function render(ws,ms){
   }
   else if(ws.length===1){main=wn(ms[0]%12);s1='単音'+(tp?'（実音 '+NM[ms[0]%12]+'）':'')}
   else{main=wn(curRoot)+' ?';s1='和音名なし（最低音で補正）'}
-  $('cname').textContent=main;$('csub1').textContent=s1;$('csub2').textContent=s2;fitChord();
+  $('cname').textContent=main;$('csub1').textContent=s1;$('csub2').textContent=s2;fitChord();msMeta();
   const chips=$('chips');
   if(!ws.length){chips.innerHTML='';return}
   chips.innerHTML=ws.map((w,i)=>{
@@ -496,26 +514,45 @@ function drawRef(){
 $('nat7').addEventListener('change',drawRef);
 
 /* metronome */
-let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0;
+let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
 const RH={q:[1],e:[1,1],t:[1,1,1],s:[1,1,1,1],ess:[1,0,1,1],sse:[1,1,1,0],ds:[1,0,0,1],sh:[1,0,1],off:[0,1]};
 function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'></i>').join('')}
 function click(t,lv){
   const o=ctx.createOscillator(),g=ctx.createGain();
   o.type='sine';o.frequency.value=lv===2?1760:lv===1?1175:880;
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv===2?1:lv===1?.65:.32,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+(lv?.05:.035));
-  o.connect(g);g.connect(clk);o.start(t);o.stop(t+.07);
+  o.connect(g);g.connect(clk);o.start(t);o.stop(t+.07);return o;
+}
+// 画面を離れている間はタイマーが間引かれるので、先読みを長くする
+const LA=()=>document.hidden?4:.2;
+function step(play){
+  const p=RH[S.rhythm]||RH.q,st={t:next,beat,sub,o:null};
+  if(sub>=p.length){sub=0;beat=(beat+1)%Math.max(1,S.beats)}
+  if(play){
+    if(sub===0){
+      const b=S.beats>1?beat:0;if(!document.hidden)marks.push({t:next,b});
+      if(p[0])st.o=click(next,b===0&&S.beats>1?2:1);
+      else if(b===0&&S.beats>1)st.o=click(next,0);
+    }else if(p[sub])st.o=click(next,p[0]?0:1);
+    steps.push(st);
+  }
+  next+=60/S.bpm/p.length;sub++;
 }
 function sched(){
-  while(next<ctx.currentTime+.2){
-    const p=RH[S.rhythm]||RH.q;
-    if(sub>=p.length){sub=0;beat=(beat+1)%Math.max(1,S.beats)}
-    if(sub===0){
-      const b=S.beats>1?beat:0;marks.push({t:next,b});
-      if(p[0])click(next,b===0&&S.beats>1?2:1);
-      else if(b===0&&S.beats>1)click(next,0);
-    }else if(p[sub])click(next,p[0]?0:1);
-    next+=60/S.bpm/p.length;sub++;
-  }
+  const now=ctx.currentTime;
+  // タイマーが大きく遅れたときは、過ぎた分をまとめて鳴らさずに飛ばす
+  if(next<now-.05){let n=0;while(next<now+.03&&n++<10000)step(false)}
+  while(next<now+LA())step(true);
+  while(steps.length&&steps[0].t<now-.2)steps.shift();
+}
+// 画面に戻ったら、先読みしすぎた分を取り消して今の設定で組み直す
+function rewind(){
+  if(!mOn||!ctx)return;
+  const lim=ctx.currentTime+.15,i=steps.findIndex(x=>x.t>lim);
+  if(i<0)return;
+  for(const x of steps.slice(i))if(x.o)try{x.o.stop(0)}catch(e){}
+  ({t:next,beat,sub}=steps[i]);steps.length=i;marks=marks.filter(m=>m.t<=lim);
+  sched();
 }
 function vis(){
   const lat=(ctx.outputLatency||ctx.baseLatency||0),now=ctx.currentTime-lat;
@@ -523,10 +560,10 @@ function vis(){
   if(hit){const ds=$('dots').children;[...ds].forEach((d,i)=>d.classList.toggle('hit',i===hit.b));setTimeout(()=>{[...ds].forEach(d=>d.classList.remove('hit'))},110)}
   if(mOn)raf=requestAnimationFrame(vis);
 }
-function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];next=ctx.currentTime+.12;sched();timer=setInterval(sched,25);raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run')}
-function mStop(){mOn=false;clearInterval(timer);cancelAnimationFrame(raf);$('mGo').textContent='スタート';$('mGo').classList.remove('run');[...$('dots').children].forEach(d=>d.classList.remove('hit'))}
+function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];steps=[];next=ctx.currentTime+.12;sched();timer=setInterval(sched,25);raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run');msMeta()}
+function mStop(){mOn=false;clearInterval(timer);if(ctx){const now=ctx.currentTime;for(const x of steps)if(x.o&&x.t>now)try{x.o.stop(0)}catch(e){}}steps=[];cancelAnimationFrame(raf);$('mGo').textContent='スタート';$('mGo').classList.remove('run');[...$('dots').children].forEach(d=>d.classList.remove('hit'));msMeta()}
 $('mGo').onclick=()=>mOn?mStop():mStart();
-const setBpm=v=>{S.bpm=Math.min(240,Math.max(30,Math.round(v)));$('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;save()};
+const setBpm=v=>{S.bpm=Math.min(240,Math.max(30,Math.round(v)));$('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;save();msMeta()};
 $('bpm').addEventListener('input',e=>setBpm(+e.target.value));
 rep($('bpmDn'),()=>setBpm(S.bpm-1));rep($('bpmUp'),()=>setBpm(S.bpm+1));
 const fx=el=>{el.classList.remove('tapped');void el.offsetWidth;el.classList.add('tapped')};
@@ -537,8 +574,13 @@ $('tap').onclick=()=>{
   if(taps.length>1){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}
 };
 
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})});
-document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{})},true);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(mOn&&ctx)sched();return}
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(silentEl&&silentEl.paused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
+  rewind();if(mOn){cancelAnimationFrame(raf);raf=requestAnimationFrame(vis)}
+});
+document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(msPaused){msPaused=false;if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(navigator.mediaSession)navigator.mediaSession.playbackState='playing';msMeta()}},true);
 
 syncForm();buildKb();drawRef();drawDots();drawRhythm();
 }
