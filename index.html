@@ -14,6 +14,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <style>
+/* ダブルタップで拡大しない（ピンチでの拡大はそのまま） */
+*{touch-action:manipulation}
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--ink:light-dark(#000,#fff);--mute:light-dark(rgba(60,60,67,.62),rgba(235,235,245,.62));--sep:light-dark(rgba(60,60,67,.2),rgba(84,84,88,.65));--glass:light-dark(rgba(255,255,255,.6),rgba(36,36,40,.55));--glass2:light-dark(rgba(255,255,255,.55),rgba(72,72,76,.42));--rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.13));--fill:light-dark(rgba(118,118,128,.12),rgba(118,118,128,.26));--off:light-dark(#e3e3e6,#39393d);--accent:light-dark(#ef8400,#ff9f0a);--up:light-dark(#d70015,#ff6961);--down:light-dark(#0040dd,#6aaaff);--green:#34c759;--focus:#0a84ff;--b1:light-dark(#ffcf85,#4d3300);--b2:light-dark(#ffb1a6,#47121a);--b3:light-dark(#a7cfff,#0b2747)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
