@@ -616,7 +616,9 @@ function vis(){
     pNext=marks.length?marks[0].t:pLast+60/S.bpm;
     const f=Math.min(1,Math.max(0,(now-pLast)/Math.max(.05,pNext-pLast)));
     const since=now-pLast;
-    pendDraw(pSide*Math.cos(Math.PI*f),since,since<.14?(pHitB===0?'h1':'h'):'');
+    // 拍の前後でほんの少し端に止まる（本物のメトロノームのような溜め）。拍の瞬間は端のまま
+    const H=.05,g=Math.min(1,Math.max(0,(f-H)/(1-2*H)));
+    pendDraw(pSide*Math.cos(Math.PI*g),since,since<.14?(pHitB===0?'h1':'h'):'');
   }
   if(mOn)raf=requestAnimationFrame(vis);
 }
