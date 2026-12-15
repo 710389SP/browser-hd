@@ -53,7 +53,7 @@ button.chip{font:inherit;color:var(--ink);text-align:left;cursor:pointer;transit
 .chip .c small{font-size:10.5px;margin-left:1px}
 .chip.rt{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cu{color:var(--up)}.cd{color:var(--down)}
-.kbw{overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;border-radius:16px;background:#1c1c1e;box-shadow:0 6px 20px rgba(0,0,0,.18);scrollbar-width:thin}
+.kbw{overflow-x:auto;overflow-y:hidden;touch-action:manipulation;overscroll-behavior-x:contain;border-radius:16px;background:#1c1c1e;box-shadow:0 6px 20px rgba(0,0,0,.18);scrollbar-width:thin}
 .kb{--kw:46px;position:relative;height:clamp(190px,40vh,340px);display:flex;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .k{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:9px;line-height:1.2;transition:background .08s}
 .w{flex:none;width:var(--kw);background:linear-gradient(#fff,#f5f5f7);color:#8e8e93;border-right:1px solid #c7c7cc;border-radius:0 0 9px 9px}
@@ -446,6 +446,9 @@ function pEnd(e,cancel){
 kbw.addEventListener('pointerup',e=>pEnd(e,false));
 kbw.addEventListener('pointercancel',e=>pEnd(e,true));
 kbw.addEventListener('contextmenu',e=>e.preventDefault());
+// iPhoneで鍵盤を素早く2回押したときの拡大を止める（音は pointerup で先に鳴っている）
+let kbLastEnd=-1e9;
+kbw.addEventListener('touchend',e=>{const t=performance.now();if(t-kbLastEnd<350&&e.cancelable&&e.touches.length===0)e.preventDefault();kbLastEnd=t},{passive:false});
 
 /* computer keys */
 const KM={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,';':16,"'":17};
