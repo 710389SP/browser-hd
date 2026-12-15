@@ -95,9 +95,9 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 .dots{display:flex;gap:10px;justify-content:center;margin:12px 0 2px}
 .dots i{width:16px;height:16px;border-radius:50%;background:var(--fill);transition:background .05s}
 .dots i.hit{background:var(--accent)}.dots i.hit.a{background:var(--up)}
-.mrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:12px 16px 4px}
-.mbtn{min-height:50px;padding:0 22px;border-radius:14px;border:0;background:var(--fill);font-size:17px;font-weight:600}
-.mbtn.go{background:var(--green);color:#fff;min-width:8em;transition:background .2s}
+.mrow{display:flex;gap:10px;padding:12px 16px 6px}
+.mbtn{flex:1 1 0;min-height:68px;padding:0 12px;border-radius:16px;border:0;background:var(--fill);font-size:19px;font-weight:700;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.mbtn.go{background:var(--green);color:#fff;transition:background .2s}
 .mbtn.go.run{background:var(--up)}
 .rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 16px 10px}
 .rgrid button{height:50px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;transition:background .15s,color .15s}
@@ -154,6 +154,7 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 <label class="row"><span>拍子</span><select id="beats"><option value="1">アクセントなし</option><option value="2">2拍子</option><option value="3">3拍子</option><option value="4">4拍子</option><option value="5">5拍子</option><option value="6">6拍子</option></select></label>
 <div class="row rlbl"><span>リズム</span></div>
 <div class="rgrid" id="rgrid" role="radiogroup" aria-label="リズム"></div>
+<label class="row"><span>クリック音</span><select id="csnd"><option value="wood">ウッドブロック</option><option value="beep">ビープ</option><option value="soft">ソフト</option></select></label>
 <label class="row"><span>クリックの音量</span><input type="range" id="mvol" min="0" max="1" step="0.01"></label>
 <div class="mrow"><button class="mbtn go" id="mGo">スタート</button><button class="mbtn" id="tap">タップで合わせる</button></div>
 </section>
@@ -188,15 +189,16 @@ const HARM={sine:[0,1],
 horn:[0,1,.68,.4,.24,.14,.08,.045,.025],trumpet:[0,1,.9,.8,.66,.52,.4,.3,.22,.16,.11,.08,.055,.04],
 flute:[0,1,.24,.08,.035,.015],clarinet:[0,1,.03,.56,.02,.36,.02,.21,.01,.12,.01,.07],
 sax:[0,1,.8,.62,.55,.42,.35,.26,.18,.12,.08,.05],organ:[0,1,.55,.32,.22,.12,.08,.05,.03]};
-const DEF={ref:442,mode:'chord',tonic:10,trans:'C',timbre:'organ',vol:.7,hold:true,nat7:false,left:53,keys:'auto',temper:'ji',bpm:80,beats:4,mvol:.6,rhythm:'q'};
+const DEF={ref:442,mode:'chord',tonic:10,trans:'C',timbre:'organ',vol:.7,hold:true,nat7:false,left:53,keys:'auto',temper:'ji',bpm:80,beats:4,mvol:.6,rhythm:'q',csnd:'wood'};
 let S=Object.assign({},DEF);
 try{const s=JSON.parse(localStorage.getItem('ji-practice')||'{}');Object.assign(S,s)}catch(e){}
+if(!['wood','beep','soft'].includes(S.csnd))S.csnd='wood';
 {const o={soft:'flute',brass:'trumpet',trombone:'horn',euph:'horn',tuba:'horn',oboe:'clarinet',strings:'organ'};if(o[S.timbre])S.timbre=o[S.timbre];if(!HARM[S.timbre])S.timbre='organ'}
 const save=()=>{try{localStorage.setItem('ji-practice',JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 
 /* ---------- audio ---------- */
-let ctx=null,out=null,clk=null,curRoot=null,curDet=null;
+let ctx=null,out=null,clk=null,noiseBuf=null,curRoot=null,curDet=null;
 const pool=[],held=new Map(),muted=new Set(),waves={};
 function wave(n){if(!waves[n]){const im=new Float32Array(HARM[n]),re=new Float32Array(im.length);waves[n]=ctx.createPeriodicWave(re,im)}return waves[n]}
 let silentEl=null,msPaused=false,msWasM=false,msLast='';
@@ -232,14 +234,18 @@ function unlockIOS(){
 function audio(){
   if(ctx){if(ctx.state!=='running')ctx.resume().catch(()=>{});return ctx}
   const AC=window.AudioContext||window.webkitAudioContext;
-  try{ctx=new AC({latencyHint:'playback'})}catch(e){ctx=new AC()}
+  try{ctx=new AC({latencyHint:'balanced'})}catch(e){ctx=new AC()}
   unlockIOS();
   const comp=ctx.createDynamicsCompressor();
   comp.threshold.value=-10;comp.knee.value=8;comp.ratio.value=10;comp.attack.value=.003;comp.release.value=.25;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=7000;lp.Q.value=.5;
   out=ctx.createGain();out.gain.value=S.vol*S.vol;
   out.connect(lp);lp.connect(comp);comp.connect(ctx.destination);
-  clk=ctx.createGain();clk.gain.value=S.mvol*S.mvol;clk.connect(comp);
+  clk=ctx.createGain();clk.gain.value=CG();
+  // クリックは和音とは別の道で鳴らし、大きくしても割れにくいよう柔らかく頭を抑える
+  const sh=ctx.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;cv[i]=Math.tanh(1.6*x)/Math.tanh(1.6)}sh.curve=cv;
+  clk.connect(sh);sh.connect(ctx.destination);
+  {const n=Math.round(ctx.sampleRate*.04),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n/6));noiseBuf=b}
   for(let i=0;i<12;i++){
     const o=ctx.createOscillator();o.setPeriodicWave(wave(S.timbre));o.frequency.value=440;
     const g=ctx.createGain();g.gain.value=0;o.connect(g);g.connect(out);o.start();
@@ -460,7 +466,7 @@ $('tonic').innerHTML=NM.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join(
 const bind=(id,key,conv,after)=>{const el=$(id);const set=()=>{S[key]=conv(el.type==='checkbox'?el.checked:el.value);save();after&&after()};el.addEventListener(el.type==='range'?'input':'change',set)};
 function syncForm(){
   $('refOut').textContent='A='+S.ref;$('mode').value=S.mode;$('tonic').value=S.tonic;$('trans').value=S.trans;$('timbre').value=S.timbre;
-  $('vol').value=S.vol;$('keys').value=S.keys;$('hold').checked=S.hold;$('nat7').checked=S.nat7;$('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;$('beats').value=S.beats;$('mvol').value=S.mvol;
+  $('vol').value=S.vol;$('keys').value=S.keys;$('hold').checked=S.hold;$('nat7').checked=S.nat7;$('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;$('beats').value=S.beats;$('mvol').value=S.mvol;$('csnd').value=S.csnd;
   $('tJI').setAttribute('aria-pressed',S.temper==='ji');$('tET').setAttribute('aria-pressed',S.temper==='et');$('seg').dataset.v=S.temper;
 }
 bind('mode','mode',String,update);
@@ -471,7 +477,8 @@ bind('vol','vol',Number,()=>{if(out)ramp(out.gain,S.vol*S.vol,.03)});
 bind('hold','hold',Boolean,()=>{if(!S.hold)stopAll()});
 bind('nat7','nat7',Boolean,update);
 bind('keys','keys',String,fitKeys);
-bind('mvol','mvol',Number,()=>{if(clk)ramp(clk.gain,S.mvol*S.mvol,.03)});
+bind('mvol','mvol',Number,()=>{if(clk)ramp(clk.gain,CG(),.03)});
+bind('csnd','csnd',String,()=>{if(ctx&&!mOn)click(ctx.currentTime+.01,2)});
 bind('beats','beats',Number,drawDots);
 const NH=(x,y=33)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="4.3" ry="3.1" transform="rotate(-22 '+x+' '+y+')"/>';
 const ST=(x,top=12)=>'<rect x="'+(x+3.1)+'" y="'+top+'" width="1.4" height="'+(33-top)+'"/>';
@@ -520,11 +527,28 @@ $('nat7').addEventListener('change',drawRef);
 let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
 const RH={q:[1],e:[1,1],t:[1,1,1],s:[1,1,1,1],ess:[1,0,1,1],sse:[1,1,1,0],ds:[1,0,0,1],sh:[1,0,1],off:[0,1]};
 function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'></i>').join('')}
+const CG=()=>S.mvol*S.mvol*3;
 function click(t,lv){
-  const o=ctx.createOscillator(),g=ctx.createGain();
-  o.type='sine';o.frequency.value=lv===2?1760:lv===1?1175:880;
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(lv===2?1:lv===1?.65:.32,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+(lv?.05:.035));
-  o.connect(g);g.connect(clk);o.start(t);o.stop(t+.07);return o;
+  const k=S.csnd,amp=lv===2?1:lv===1?.7:.38,g=ctx.createGain();g.connect(clk);
+  if(k==='soft'){
+    const o=ctx.createOscillator();o.type='sine';o.frequency.value=lv===2?1760:lv===1?1175:880;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+(lv?.05:.035));
+    o.connect(g);o.start(t);o.stop(t+.07);return o;
+  }
+  if(k==='beep'){
+    const o=ctx.createOscillator();o.type='square';o.frequency.value=lv===2?2000:lv===1?1500:1000;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp*.55,t+.001);g.gain.setValueAtTime(amp*.55,t+.028);g.gain.linearRampToValueAtTime(0,t+.034);
+    o.connect(g);o.start(t);o.stop(t+.04);return o;
+  }
+  // ウッドブロック: 短い打撃音（雑音）＋すぐ消える2つの音
+  const f=lv===2?1600:lv===1?1150:850,o=ctx.createOscillator(),o2=ctx.createOscillator(),g2=ctx.createGain(),n=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),gn=ctx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(f*1.08,t);o.frequency.exponentialRampToValueAtTime(f,t+.01);
+  o2.type='sine';o2.frequency.value=f*2.7;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(amp,t+.001);g.gain.exponentialRampToValueAtTime(.0001,t+.06);
+  g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(amp*.35,t+.001);g2.gain.exponentialRampToValueAtTime(.0001,t+.025);g2.connect(clk);
+  n.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=f*2;bp.Q.value=1.5;gn.gain.value=amp*.9;n.connect(bp);bp.connect(gn);gn.connect(clk);
+  o.connect(g);o2.connect(g2);o.start(t);o2.start(t);n.start(t);o.stop(t+.07);o2.stop(t+.04);
+  o.onended=null;return {stop(x){for(const v of [o,o2,n])try{v.stop(x)}catch(e){}}};
 }
 // 画面を離れている間はタイマーが間引かれるので、先読みを長くする
 const LA=()=>document.hidden?4:.2;
@@ -563,19 +587,24 @@ function vis(){
   if(hit){const ds=$('dots').children;[...ds].forEach((d,i)=>d.classList.toggle('hit',i===hit.b));setTimeout(()=>{[...ds].forEach(d=>d.classList.remove('hit'))},110)}
   if(mOn)raf=requestAnimationFrame(vis);
 }
-function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];steps=[];next=ctx.currentTime+.12;sched();timer=setInterval(sched,25);raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run');msMeta()}
-function mStop(){mOn=false;clearInterval(timer);if(ctx){const now=ctx.currentTime;for(const x of steps)if(x.o&&x.t>now)try{x.o.stop(0)}catch(e){}}steps=[];cancelAnimationFrame(raf);$('mGo').textContent='スタート';$('mGo').classList.remove('run');[...$('dots').children].forEach(d=>d.classList.remove('hit'));msMeta()}
-$('mGo').onclick=()=>mOn?mStop():mStart();
+function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];steps=[];
+  // 押した瞬間に1拍目が鳴るよう、音の準備ができてすぐの時刻から刻む
+  const go=()=>{if(!mOn||timer)return;next=ctx.currentTime+.005;sched();timer=setInterval(sched,25)};
+  if(ctx.state==='running')go();else{ctx.resume().then(go,go);setTimeout(go,300)}raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run');msMeta()}
+function mStop(){mOn=false;clearInterval(timer);timer=null;if(ctx){const now=ctx.currentTime;for(const x of steps)if(x.o&&x.t>now)try{x.o.stop(0)}catch(e){}}steps=[];cancelAnimationFrame(raf);$('mGo').textContent='スタート';$('mGo').classList.remove('run');[...$('dots').children].forEach(d=>d.classList.remove('hit'));msMeta()}
+// 指が触れた瞬間に反応させる（離すまで待たない）。キーボード操作はclickで
+const press=(el,f)=>{el.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();f()});el.addEventListener('click',e=>{if(e.detail===0)f();else if(ctx&&ctx.state!=='running')audio()})};
+press($('mGo'),()=>mOn?mStop():mStart());
 const setBpm=v=>{S.bpm=Math.min(240,Math.max(30,Math.round(v)));$('bpm').value=S.bpm;$('bpmOut').textContent=S.bpm;save();msMeta()};
 $('bpm').addEventListener('input',e=>setBpm(+e.target.value));
 rep($('bpmDn'),()=>setBpm(S.bpm-1));rep($('bpmUp'),()=>setBpm(S.bpm+1));
 const fx=el=>{el.classList.remove('tapped');void el.offsetWidth;el.classList.add('tapped')};
-$('tap').onclick=()=>{
+press($('tap'),()=>{
   fx($('tap'));fx($('bpmOut').parentNode);try{navigator.vibrate&&navigator.vibrate(10)}catch(e){}
   const t=performance.now();if(taps.length&&t-taps[taps.length-1]>2000)taps=[];
   taps.push(t);if(taps.length>6)taps.shift();
   if(taps.length>1){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}
-};
+});
 
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(mOn&&ctx)sched();return}
