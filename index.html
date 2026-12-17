@@ -115,6 +115,7 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 .step button.pr{transform:scale(.92);background:color-mix(in srgb,var(--accent) 16%,var(--fill))}
 .step output{min-width:5em;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 .bpmbox{padding:4px 16px 10px;text-align:center}
+.pbox{padding:0 16px 6px}
 .bpm{font-size:60px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .bpm small{font-size:17px;font-weight:600;color:var(--mute);letter-spacing:0}
 .pend{display:block;width:min(100%,340px);height:auto;aspect-ratio:300/104;margin:8px auto 0}
@@ -127,7 +128,8 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 .dots i.a{box-shadow:inset 0 0 0 2px var(--up);color:var(--up)}
 .dots i.hit{background:var(--accent);color:#fff;animation:beatfx .18s ease-out}.dots i.hit.a{background:var(--up);color:#fff;box-shadow:none}
 @keyframes beatfx{0%{transform:scale(1.18)}100%{transform:scale(1)}}
-.mrow{display:flex;gap:10px;padding:12px 16px 6px}
+.mrow{display:flex;gap:10px;padding:4px 16px 10px}
+.mrow+.row{border-top:0}
 .mbtn{flex:1 1 0;min-height:68px;padding:0 12px;border-radius:16px;border:0;background:var(--fill);font-size:19px;font-weight:700;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .mbtn.go{background:var(--green);color:#fff;transition:background .2s}
 .mbtn.go.run{background:var(--up)}
@@ -189,15 +191,16 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 
 <section class="card glass">
 <h2>メトロノーム</h2>
-<div class="bpmbox"><div class="bpm"><span id="bpmOut">80</span> <small>BPM</small></div><svg class="pend" id="pend" viewBox="0 0 300 104" aria-hidden="true"><g id="pN"><path class="trk" d="M85.3 35.5A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M85.3 35.5A90 90 0 0 1 99.7 23.4" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M200.3 23.4A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><g id="pArm"><line x1="150" y1="98" x2="150" y2="16" stroke-width="4" stroke-linecap="round"/><circle id="pTip" cx="150" cy="24" r="8"/></g><circle class="piv" cx="150" cy="98" r="5"/></g><g id="pG"><rect class="trk" x="20" y="44" width="260" height="16" rx="8"/><rect class="end" x="20" y="44" width="34" height="16" rx="8"/><rect class="end" x="246" y="44" width="34" height="16" rx="8"/><circle id="pLamp" cx="150" cy="52" r="13"/></g></svg><div class="dots" id="dots"></div></div>
+<div class="bpmbox"><div class="bpm"><span id="bpmOut">80</span> <small>BPM</small></div></div>
 <div class="row"><span>テンポ</span><div class="step"><button id="bpmDn" aria-label="テンポを下げる">−</button><input type="range" id="bpm" min="30" max="240" step="1" aria-label="テンポ" style="width:8em"><button id="bpmUp" aria-label="テンポを上げる">＋</button></div></div>
+<div class="bpmbox pbox"><svg class="pend" id="pend" viewBox="0 0 300 104" aria-hidden="true"><g id="pN"><path class="trk" d="M85.3 35.5A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M85.3 35.5A90 90 0 0 1 99.7 23.4" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M200.3 23.4A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><g id="pArm"><line x1="150" y1="98" x2="150" y2="16" stroke-width="4" stroke-linecap="round"/><circle id="pTip" cx="150" cy="24" r="8"/></g><circle class="piv" cx="150" cy="98" r="5"/></g><g id="pG"><rect class="trk" x="20" y="44" width="260" height="16" rx="8"/><rect class="end" x="20" y="44" width="34" height="16" rx="8"/><rect class="end" x="246" y="44" width="34" height="16" rx="8"/><circle id="pLamp" cx="150" cy="52" r="13"/></g></svg><div class="dots" id="dots"></div></div>
+<div class="mrow"><button class="mbtn go" id="mGo">スタート</button><button class="mbtn" id="tap">タップ</button></div>
 <label class="row"><span>拍子</span><select id="beats"><option value="1">アクセントなし</option><option value="2">2拍子</option><option value="3">3拍子</option><option value="4">4拍子</option><option value="5">5拍子</option><option value="6">6拍子</option></select></label>
 <div class="row rlbl"><span>リズム</span></div>
 <div class="rgrid" id="rgrid" role="radiogroup" aria-label="リズム"></div>
 <label class="row"><span>拍の表示</span><select id="mviz"><option value="needle">針</option><option value="gauge">ゲージ</option></select></label>
 <label class="row"><span>クリック音</span><select id="csnd"><option value="wood">ウッドブロック</option><option value="beep">ビープ</option><option value="soft">ソフト</option></select></label>
 <label class="row"><span>クリックの音量</span><input type="range" id="mvol" min="0" max="1" step="0.01"></label>
-<div class="mrow"><button class="mbtn go" id="mGo">スタート</button><button class="mbtn" id="tap">タップ</button></div>
 </section>
 
 <section class="card glass">
