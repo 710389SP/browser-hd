@@ -32,7 +32,23 @@ header{padding:22px 4px 12px;display:flex;align-items:center;justify-content:spa
 .vseg[data-v=tu] .th{transform:translateX(100%)}
 .vseg button{position:relative;z-index:1;border:0;background:none;padding:0;font-size:15px;font-weight:600;color:var(--mute);touch-action:manipulation}
 .vseg button[aria-pressed=true]{color:var(--ink)}
-body[data-view=tu] .stage,body[data-view=tu] main.grid,body:not([data-view=tu]) #tuner{display:none}
+body[data-view=tu] .stage,body[data-view=tu] main.grid,body:not([data-view=tu]) #tview{display:none}
+.tview{display:grid;gap:16px;max-width:560px;margin:0 auto}
+.rtk{position:relative;display:flex;height:132px;margin:4px 16px 0;border-radius:12px;overflow:hidden;background:#1c1c1e;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.rtk .k.w{flex:1 1 0;width:auto}
+.rtoct{display:flex;gap:6px;align-items:center;justify-content:center;padding:10px 16px 4px}
+.rtoct span{font-size:15px;color:var(--mute);width:5em;text-align:center;font-variant-numeric:tabular-nums}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mfbtn{width:40px;height:36px;border:0;border-radius:10px;background:var(--fill);display:grid;place-items:center;padding:0}
+.mfbtn path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.mfbtn .i-close,#metro.full .mfbtn .i-open{display:none}#metro.full .mfbtn .i-close{display:inline}
+#metro.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border:0;background:var(--bg);overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));-webkit-backdrop-filter:none;backdrop-filter:none}
+#metro.full>.row:not(.trow),#metro.full>.rgrid{display:none}
+#metro.full .mh{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;margin:0 16px}
+#metro.full .bpm{font-size:min(26vw,22vh,160px)}#metro.full .bpm small{font-size:min(6vw,28px)}
+#metro.full .pend{width:min(94vw,80vh,760px)}#metro.full .dots{margin-top:14px}
+#metro.full .trow{max-width:640px;width:calc(100% - 16px);margin:0 auto}#metro.full .trow input[type=range]{width:min(40vw,22em)!important}
+#metro.full .mrow{max-width:760px;width:100%;margin:0 auto}#metro.full .mbtn{min-height:min(14vh,110px);font-size:26px}
+body.mfull{overflow:hidden}
 .tuner{max-width:560px;margin:0 auto;padding:14px 0 10px;text-align:center}
 .tnote{font-size:72px;font-weight:700;line-height:1;height:76px;font-variant-numeric:tabular-nums;transition:color .15s,opacity .2s}
 .tnote sub{font-size:24px;font-weight:600;color:var(--mute);vertical-align:baseline;margin-left:2px}
@@ -168,6 +184,7 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 </div>
 </div>
 
+<div class="tview" id="tview">
 <section class="card glass tuner" id="tuner">
 <div class="tnote" id="tNote"><span id="tName">—</span><sub id="tOct"></sub></div>
 <svg class="tmeter" viewBox="0 0 300 150" aria-hidden="true"><path class="tz" d="M138.1 24.6A114 114 0 0 1 161.9 24.6"/><line x1="47.8" y1="79.0" x2="59.9" y2="86.0" class="tk"/><line x1="54.5" y1="68.6" x2="58.6" y2="71.6" class="tk"/><line x1="62.3" y1="59.0" x2="69.0" y2="65.1" class="tk"/><line x1="71.0" y1="50.3" x2="74.4" y2="54.0" class="tk"/><line x1="80.6" y1="42.5" x2="85.9" y2="49.8" class="tk"/><line x1="91.0" y1="35.8" x2="93.5" y2="40.1" class="tk"/><line x1="102.0" y1="30.2" x2="105.7" y2="38.4" class="tk"/><line x1="113.5" y1="25.8" x2="115.1" y2="30.5" class="tk"/><line x1="125.5" y1="22.6" x2="127.3" y2="31.4" class="tk"/><line x1="137.7" y1="20.6" x2="138.2" y2="25.6" class="tk"/><line x1="150.0" y1="20.0" x2="150.0" y2="34.0" class="tk z"/><line x1="162.3" y1="20.6" x2="161.8" y2="25.6" class="tk"/><line x1="174.5" y1="22.6" x2="172.7" y2="31.4" class="tk"/><line x1="186.5" y1="25.8" x2="184.9" y2="30.5" class="tk"/><line x1="198.0" y1="30.2" x2="194.3" y2="38.4" class="tk"/><line x1="209.0" y1="35.8" x2="206.5" y2="40.1" class="tk"/><line x1="219.4" y1="42.5" x2="214.1" y2="49.8" class="tk"/><line x1="229.0" y1="50.3" x2="225.6" y2="54.0" class="tk"/><line x1="237.7" y1="59.0" x2="231.0" y2="65.1" class="tk"/><line x1="245.5" y1="68.6" x2="241.4" y2="71.6" class="tk"/><line x1="252.2" y1="79.0" x2="240.1" y2="86.0" class="tk"/><text x="35.7" y="76.0">−50</text><text x="84.0" y="27.7">−25</text><text x="216.0" y="27.7">+25</text><text x="264.3" y="76.0">+50</text><g id="tNeedle"><line x1="150" y1="138" x2="150" y2="26"/><circle cx="150" cy="138" r="6"/></g></svg>
@@ -175,6 +192,13 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 <div class="tsub"><span id="tHz">&nbsp;</span><span id="tEt"></span></div>
 <div class="row"><span>基準ピッチ</span><div class="step"><button id="tRefDn" aria-label="基準ピッチを下げる">−</button><output id="tRefOut">A=442</output><button id="tRefUp" aria-label="基準ピッチを上げる">＋</button></div></div>
 </section>
+<section class="card glass" id="rtone">
+<h2>基準音</h2>
+<div class="rtk" id="rtk" aria-label="基準音の鍵盤"></div>
+<div class="rtoct"><button class="btn" id="rtDn" aria-label="1オクターブ下">◀</button><span id="rtLbl">4</span><button class="btn" id="rtUp" aria-label="1オクターブ上">▶</button></div>
+</section>
+<div id="mslot"></div>
+</div>
 
 <main class="grid">
 <section class="card glass">
@@ -189,10 +213,10 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 <label class="row"><span>属七の7音を自然7度（−31¢）に</span><input type="checkbox" id="nat7" class="tg"></label>
 </section>
 
-<section class="card glass">
-<h2>メトロノーム</h2>
+<section class="card glass" id="metro">
+<h2 class="mh">メトロノーム<button class="mfbtn" id="mFull" aria-label="全画面"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="i-open" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="i-close" d="M6 6l12 12M18 6L6 18"/></svg></button></h2>
 <div class="bpmbox"><div class="bpm"><span id="bpmOut">80</span> <small>BPM</small></div></div>
-<div class="row"><span>テンポ</span><div class="step"><button id="bpmDn" aria-label="テンポを下げる">−</button><input type="range" id="bpm" min="30" max="240" step="1" aria-label="テンポ" style="width:8em"><button id="bpmUp" aria-label="テンポを上げる">＋</button></div></div>
+<div class="row trow"><span>テンポ</span><div class="step"><button id="bpmDn" aria-label="テンポを下げる">−</button><input type="range" id="bpm" min="30" max="240" step="1" aria-label="テンポ" style="width:8em"><button id="bpmUp" aria-label="テンポを上げる">＋</button></div></div>
 <div class="bpmbox pbox"><svg class="pend" id="pend" viewBox="0 0 300 104" aria-hidden="true"><g id="pN"><path class="trk" d="M85.3 35.5A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M85.3 35.5A90 90 0 0 1 99.7 23.4" fill="none" stroke-width="6" stroke-linecap="round"/><path class="end" d="M200.3 23.4A90 90 0 0 1 214.7 35.5" fill="none" stroke-width="6" stroke-linecap="round"/><g id="pArm"><line x1="150" y1="98" x2="150" y2="16" stroke-width="4" stroke-linecap="round"/><circle id="pTip" cx="150" cy="24" r="8"/></g><circle class="piv" cx="150" cy="98" r="5"/></g><g id="pG"><rect class="trk" x="20" y="44" width="260" height="16" rx="8"/><rect class="end" x="20" y="44" width="34" height="16" rx="8"/><rect class="end" x="246" y="44" width="34" height="16" rx="8"/><circle id="pLamp" cx="150" cy="52" r="13"/></g></svg><div class="dots" id="dots"></div></div>
 <div class="mrow"><button class="mbtn go" id="mGo">スタート</button><button class="mbtn" id="tap">タップ</button></div>
 <label class="row"><span>拍子</span><select id="beats"><option value="1">アクセントなし</option><option value="2">2拍子</option><option value="3">3拍子</option><option value="4">4拍子</option><option value="5">5拍子</option><option value="6">6拍子</option></select></label>
@@ -503,7 +527,7 @@ function keyLabels(){const b=kBase(),inv={};for(const c in KM)inv[b+KM[c]]=KL[c]
 const kdown=new Map();
 document.addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('input,select,textarea')||e.metaKey||e.ctrlKey||e.altKey)return;
-  if(e.key==='Escape'){stopAll();return}
+  if(e.key==='Escape'){if($('metro').classList.contains('full')){mFull(false);return}stopAll();return}
   if(e.code==='KeyZ'||e.code==='KeyX'){if(!e.repeat)$(e.code==='KeyZ'?'octDn':'octUp').click();e.preventDefault();return}
   const off=KM[e.code];if(off===undefined)return;e.preventDefault();if(e.repeat)return;
   const w=kBase()+off;if(w>HI)return;
@@ -682,13 +706,31 @@ press($('tap'),()=>{
   if(taps.length>1){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(60000/d)}
 });
 
+// 何も鳴らしていないときに画面を離れたら、裏での動作（無音再生・通知・音声処理）を止める
+const sounding=()=>mOn||rtOn!==null||[...held.keys()].some(w=>!muted.has(w));
+let bgOff=false,tWas=false,silentUrl='';
+function bgSleep(){
+  bgOff=true;
+  if(silentEl){silentUrl=silentEl.getAttribute('src')||silentUrl;silentEl.pause();silentEl.removeAttribute('src');try{silentEl.load()}catch(e){}}
+  const M=navigator.mediaSession;if(M){try{M.metadata=null;M.playbackState='none'}catch(e){}}
+  msLast='';if(ctx)ctx.suspend().catch(()=>{});
+}
+function bgWake(){
+  if(!bgOff)return;bgOff=false;
+  if(silentEl&&silentUrl&&!silentEl.getAttribute('src'))silentEl.src=silentUrl;
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(silentEl&&!msPaused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
+  const M=navigator.mediaSession;if(M&&!msPaused){try{M.playbackState='playing'}catch(e){}msPos()}
+  msMeta();
+}
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(mOn&&ctx)sched();return}
+  if(document.hidden){if(tStream){tWas=true;tStop()}if(mOn&&ctx)sched();if(!sounding())bgSleep();return}
+  bgWake();if(tWas){tWas=false;if(document.body.dataset.view==='tu')tStart()}
   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
   if(silentEl&&silentEl.paused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
   rewind();if(mOn){cancelAnimationFrame(raf);raf=requestAnimationFrame(vis)}
 });
-document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(msPaused){msPaused=false;if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(navigator.mediaSession)navigator.mediaSession.playbackState='playing';msMeta()}},true);
+document.addEventListener('pointerdown',()=>{bgWake();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(msPaused){msPaused=false;if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(navigator.mediaSession)navigator.mediaSession.playbackState='playing';msMeta()}},true);
 
 /* ---------- tuner ---------- */
 let tStream=null,tSrc=null,tAn=null,tBuf=null,tRaf=0,tLastT=0,tLastHit=0;const tHist=[];
@@ -749,11 +791,60 @@ function setView(v){
   if(v==='tu'&&document.body.dataset.view!=='tu'&&kbReady){S.left=leftMidi();save();kbReady=false}
   document.body.dataset.view=v;$('vseg').dataset.v=v;
   $('vHD').setAttribute('aria-pressed',v==='hd');$('vTU').setAttribute('aria-pressed',v==='tu');
-  if(v==='tu')tStart();else{tStop();fitKeys()}
+  if(v==='tu'){$('mslot').appendChild(metro);tStart()}else{rtStop();mHome.p.insertBefore(metro,mHome.n);tStop();fitKeys()}
 }
 $('vHD').onclick=()=>setView('hd');$('vTU').onclick=()=>setView('tu');
 
-syncForm();buildKb();drawRef();drawDots();drawRhythm();keyLabels();
+/* ---------- reference tone (tuner) ---------- */
+let rtOn=null,rtOsc=null,rtG=null;const rtEls=[];
+if(!(S.rtOct>=2&&S.rtOct<=6))S.rtOct=4;
+function rtBuild(){
+  const el=$('rtk');el.innerHTML='';rtEls.length=0;let wi=0;
+  for(let pc=0;pc<12;pc++){
+    const isW=[0,2,4,5,7,9,11].includes(pc),k=document.createElement('div');
+    k.className='k '+(isW?'w':'b');k.dataset.pc=pc;k.innerHTML='<span>'+NM[pc]+'</span>';
+    if(isW)wi++;else{k.style.left='calc(100% / 7 * '+(wi-.31)+')';k.style.width='calc(100% / 7 * .62)'}
+    k.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();rtPlay(pc)});
+    el.appendChild(k);rtEls[pc]=k;
+  }
+  rtLbl();
+}
+const rtLbl=()=>{$('rtLbl').textContent='C'+S.rtOct+'〜B'+S.rtOct};
+const rtHz=pc=>hz((S.rtOct+1)*12+pc+tr(),0);
+function rtPlay(pc){
+  audio();
+  if(rtOn===pc){rtStop();return}
+  if(!rtOsc){rtOsc=ctx.createOscillator();rtOsc.setPeriodicWave(wave(S.timbre));rtG=ctx.createGain();rtG.gain.value=0;rtOsc.connect(rtG);rtG.connect(out);rtOsc.start()}
+  const t=ctx.currentTime;rtOsc.frequency.cancelScheduledValues(t);rtOsc.frequency.setValueAtTime(rtHz(pc),t);
+  ramp(rtG.gain,.3,.02);
+  if(rtOn!==null)rtEls[rtOn].classList.remove('on');rtOn=pc;rtEls[pc].classList.add('on');msMeta();
+}
+function rtStop(){
+  if(rtOn===null)return;rtEls[rtOn].classList.remove('on');rtOn=null;
+  if(rtG)ramp(rtG.gain,0,.04);
+}
+function rtOct(d){
+  S.rtOct=Math.min(6,Math.max(2,S.rtOct+d));save();rtLbl();
+  if(rtOn!==null&&rtOsc)ramp(rtOsc.frequency,rtHz(rtOn),.01);
+}
+$('rtDn').onclick=()=>rtOct(-1);$('rtUp').onclick=()=>rtOct(1);
+$('timbre').addEventListener('change',()=>{if(rtOsc)rtOsc.setPeriodicWave(wave(S.timbre))});
+$('trans').addEventListener('change',()=>{if(rtOn!==null&&rtOsc)ramp(rtOsc.frequency,rtHz(rtOn),.01)});
+
+/* ---------- metronome: move into tuner view, fullscreen ---------- */
+const metro=$('metro'),mHome={p:metro.parentNode,n:metro.nextElementSibling};
+function mFull(on){
+  metro.classList.toggle('full',on);document.body.classList.toggle('mfull',on);
+  $('mFull').setAttribute('aria-label',on?'全画面を閉じる':'全画面');
+  try{
+    if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
+    else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  }catch(e){}
+}
+$('mFull').onclick=()=>mFull(!metro.classList.contains('full'));
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&metro.classList.contains('full'))mFull(false)});
+
+syncForm();buildKb();drawRef();drawDots();drawRhythm();keyLabels();rtBuild();
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
