@@ -492,13 +492,17 @@ $('tET').onclick=()=>{audio();setTemper('et')};
 
 /* keyboard pointer: tap plays, swipe scrolls */
 const P=new Map();
+let pgLastScroll=0;window.addEventListener('scroll',()=>{pgLastScroll=performance.now()},{passive:true});
+const scrolled=p=>Math.abs(kbw.scrollLeft-p.sl)>3||Math.abs(window.scrollY-p.sy)>3;
 kbw.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-n]');if(!el)return;
-  const p={w:+el.dataset.n,x:e.clientX,y:e.clientY,sl:kbw.scrollLeft,moved:false,on:false,mouse:e.pointerType==='mouse',timer:0};
+  // スクロール中（慣性で流れている間も含む）に触れたのは、止めるための操作なので鳴らさない
+  const busy=performance.now()-Math.max(kbLastScroll,pgLastScroll)<180;
+  const p={w:+el.dataset.n,x:e.clientX,y:e.clientY,sl:kbw.scrollLeft,sy:window.scrollY,moved:busy,on:false,mouse:e.pointerType==='mouse',timer:0};
   P.set(e.pointerId,p);
   if(p.mouse){e.preventDefault();try{kbw.setPointerCapture(e.pointerId)}catch(_){}}
   audio();
-  if(!S.hold)p.timer=setTimeout(()=>{if(!p.moved&&P.get(e.pointerId)===p){p.on=true;noteOn(p.w)}},p.mouse?0:90);
+  if(!S.hold&&!p.moved)p.timer=setTimeout(()=>{if(!p.moved&&!scrolled(p)&&P.get(e.pointerId)===p){p.on=true;noteOn(p.w)}},p.mouse?0:140);
 });
 kbw.addEventListener('pointermove',e=>{
   const p=P.get(e.pointerId);if(!p)return;
@@ -509,7 +513,7 @@ kbw.addEventListener('pointermove',e=>{
 function pEnd(e,cancel){
   const p=P.get(e.pointerId);if(!p)return;
   P.delete(e.pointerId);clearTimeout(p.timer);
-  if(cancel||p.moved){if(p.on)noteOff(p.w);return}
+  if(cancel||p.moved||scrolled(p)){if(p.on)noteOff(p.w);return}
   if(S.hold){held.has(p.w)?noteOff(p.w):noteOn(p.w)}
   else if(p.on)noteOff(p.w);
   else{noteOn(p.w);const w=p.w;setTimeout(()=>noteOff(w),250)}
@@ -818,7 +822,10 @@ function rtBuild(){
     const isW=[0,2,4,5,7,9,11].includes(pc),k=document.createElement('div');
     k.className='k '+(isW?'w':'b');k.dataset.pc=pc;k.innerHTML='<span>'+NM[pc]+'</span>';
     if(isW)wi++;else{k.style.left='calc(100% / 7 * '+(wi-.31)+')';k.style.width='calc(100% / 7 * .62)'}
-    k.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();rtPlay(pc)});
+    let d=null;
+    k.addEventListener('pointerdown',e=>{if(e.button)return;d=performance.now()-pgLastScroll<180?null:{x:e.clientX,y:e.clientY,sy:window.scrollY}});
+    k.addEventListener('pointerup',e=>{if(d&&Math.abs(e.clientX-d.x)<10&&Math.abs(e.clientY-d.y)<10&&Math.abs(window.scrollY-d.sy)<4)rtPlay(pc);d=null});
+    k.addEventListener('pointercancel',()=>{d=null});
     el.appendChild(k);rtEls[pc]=k;
   }
   rtLbl();

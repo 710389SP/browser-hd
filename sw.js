@@ -1,5 +1,5 @@
 // ブラウザHD service worker: 初回に全ファイルを保存し、以後は保存分をすぐ表示して裏で更新する
-const CACHE = 'browser-hd-v15';
+const CACHE = 'browser-hd-v16';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
