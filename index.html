@@ -44,10 +44,13 @@ body[data-view=tu] .stage,body[data-view=tu] main.grid,body:not([data-view=tu]) 
 #metro.full{position:fixed;inset:0;z-index:60;margin:0;border-radius:0;border:0;background:var(--bg);overflow:auto;display:flex;flex-direction:column;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 0 max(10px,env(safe-area-inset-bottom));-webkit-backdrop-filter:none;backdrop-filter:none}
 #metro.full>.row:not(.trow),#metro.full>.rgrid{display:none}
 #metro.full .mh{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;margin:0 16px}
-#metro.full .bpm{font-size:min(26vw,22vh,160px)}#metro.full .bpm small{font-size:min(6vw,28px)}
-#metro.full .pend{width:min(94vw,80vh,760px)}#metro.full .dots{margin-top:14px}
+#metro.full .bpm{font-size:min(16vw,11vh,110px)}#metro.full .bpm small{font-size:min(5vw,22px)}
+#metro.full .pend{width:min(98vw,calc((100vh - 23vh - 240px)*2.88));aspect-ratio:auto}
+#metro.full .pend[data-v=needle]{width:min(98vw,calc((100vh - 23vh - 240px)*1.57))}
+@supports(height:100dvh){#metro.full .pend{width:min(98vw,calc((100dvh - 23dvh - 240px)*2.88))}#metro.full .pend[data-v=needle]{width:min(98vw,calc((100dvh - 23dvh - 240px)*1.57))}}
+#metro.full .pbox{padding:0 0 4px}#metro.full .dots{margin-top:14px}
 #metro.full .trow{max-width:640px;width:calc(100% - 16px);margin:0 auto}#metro.full .trow input[type=range]{width:min(40vw,22em)!important}
-#metro.full .mrow{max-width:760px;width:100%;margin:0 auto}#metro.full .mbtn{min-height:min(14vh,110px);font-size:26px}
+#metro.full .mrow{max-width:760px;width:100%;margin:0 auto}#metro.full .mbtn{min-height:min(12vh,96px);font-size:24px}
 body.mfull{overflow:hidden}
 .tuner{max-width:560px;margin:0 auto;padding:14px 0 10px;text-align:center}
 .tnote{font-size:72px;font-weight:700;line-height:1;height:76px;font-variant-numeric:tabular-nums;transition:color .15s,opacity .2s}
@@ -557,7 +560,7 @@ bind('hold','hold',Boolean,()=>{if(!S.hold)stopAll()});
 bind('nat7','nat7',Boolean,update);
 bind('keys','keys',String,fitKeys);
 bind('mvol','mvol',Number,()=>{if(clk)ramp(clk.gain,CG(),.03)});
-bind('mviz','mviz',String,()=>{$('pend').dataset.v=S.mviz;pendDraw(0,0,'')});
+bind('mviz','mviz',String,()=>{$('pend').dataset.v=S.mviz;if(typeof pendBox==='function')pendBox();pendDraw(0,0,'')});
 bind('csnd','csnd',String,()=>{if(ctx&&!mOn)click(ctx.currentTime+.01,2)});
 bind('beats','beats',Number,drawDots);
 const NH=(x,y=33)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="4.3" ry="3.1" transform="rotate(-22 '+x+' '+y+')"/>';
@@ -581,7 +584,16 @@ function drawRhythm(){
   if(!RH[S.rhythm])S.rhythm='q';
   $('rgrid').innerHTML=RHS.map(([k,n,svg])=>'<button type="button" role="radio" data-r="'+k+'" aria-label="'+n+'" title="'+n+'" aria-checked="'+(S.rhythm===k)+'"><svg viewBox="0 0 60 40" aria-hidden="true">'+svg+'</svg></button>').join('');
 }
-$('rgrid').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.rhythm=b.dataset.r;save();$('rgrid').querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-checked',x===b))});
+$('rgrid').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;S.rhythm=b.dataset.r;save();$('rgrid').querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-checked',x===b));rhythmSwap()});
+// リズムを変えても拍の流れは保つ: 次の拍の頭から新しいリズムに切り替える
+function rhythmSwap(){
+  if(!mOn||!ctx||!timer)return;
+  const now=ctx.currentTime,i=steps.findIndex(x=>x.t>now+.005&&x.sub===0);
+  let from;
+  if(i>=0){from=steps[i].t;({beat}=steps[i]);for(const x of steps.slice(i))if(x.o)try{x.o.stop(0)}catch(e){}steps.length=i}
+  else{from=lastBeatT+60/S.bpm;beat=(lastBeat+1)%Math.max(1,S.beats);for(const x of steps)if(x.t>=from-.001&&x.o)try{x.o.stop(0)}catch(e){}steps=steps.filter(x=>x.t<from-.001)}
+  next=from;sub=0;marks=marks.filter(m=>m.t<from-.001);sched();
+}
 function rep(b,f){let t=null,n=0,down=false;
   const stop=()=>{down=false;clearTimeout(t);t=null;b.classList.remove('pr')};
   const tick=()=>{f();n++;t=setTimeout(tick,n<8?110:n<24?60:30)};
@@ -604,7 +616,7 @@ function drawRef(){
 $('nat7').addEventListener('change',drawRef);
 
 /* metronome */
-let mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
+let lastBeatT=0,lastBeat=0,mOn=false,next=0,beat=0,sub=0,timer=null,marks=[],taps=[],raf=0,steps=[];
 const RH={q:[1],e:[1,1],t:[1,1,1],s:[1,1,1,1],ess:[1,0,1,1],sse:[1,1,1,0],ds:[1,0,0,1],sh:[1,0,1],off:[0,1]};
 function drawDots(){const n=Math.max(1,S.beats);$('dots').innerHTML=Array.from({length:n},(_,i)=>'<i'+(i===0&&n>1?' class="a"':'')+'></i>').join('')}
 const CG=()=>S.mvol*S.mvol*3;
@@ -633,8 +645,10 @@ function click(t,lv){
 // 画面を離れている間はタイマーが間引かれるので、先読みを長くする
 const LA=()=>document.hidden?4:.2;
 function step(play){
-  const p=RH[S.rhythm]||RH.q,st={t:next,beat,sub,o:null};
+  const p=RH[S.rhythm]||RH.q;
   if(sub>=p.length){sub=0;beat=(beat+1)%Math.max(1,S.beats)}
+  const st={t:next,beat,sub,o:null};
+  if(sub===0){lastBeatT=next;lastBeat=beat}
   if(play){
     if(sub===0){
       const b=S.beats>1?beat:0;if(!document.hidden)marks.push({t:next,b});
@@ -833,8 +847,9 @@ $('trans').addEventListener('change',()=>{if(rtOn!==null&&rtOsc)ramp(rtOsc.frequ
 
 /* ---------- metronome: move into tuner view, fullscreen ---------- */
 const metro=$('metro'),mHome={p:metro.parentNode,n:metro.nextElementSibling};
+function pendBox(){const f=metro.classList.contains('full')&&S.mviz==='needle';$('pend').setAttribute('viewBox',f?'70 2 160 102':'0 0 300 104')}
 function mFull(on){
-  metro.classList.toggle('full',on);document.body.classList.toggle('mfull',on);
+  metro.classList.toggle('full',on);pendBox();document.body.classList.toggle('mfull',on);
   $('mFull').setAttribute('aria-label',on?'全画面を閉じる':'全画面');
   try{
     if(on&&document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});
