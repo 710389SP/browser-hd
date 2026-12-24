@@ -64,7 +64,7 @@ body.mfull{overflow:hidden}
 .tuner.ok #tNeedle line{stroke:var(--green)}.tuner.ok #tNeedle circle{fill:var(--green)}.tuner.ok .tnote{color:var(--green)}
 .tuner.idle #tNeedle,.tuner.idle .tnote{opacity:.35}
 .tuner.off #tNeedle,.tuner.off .tnote,.tuner.off .tread{opacity:.2}
-.thead{display:flex;justify-content:flex-end;padding:0 16px 4px}.tbtn{min-width:4.2em;min-height:36px;border:0;border-radius:18px;padding:0 14px;font-size:15px;font-weight:700;background:var(--fill);color:var(--mute);touch-action:manipulation}.tbtn[aria-pressed=true]{background:var(--green);color:#fff}
+.thead{display:flex;justify-content:flex-end;align-items:center;min-height:36px;padding:0 16px 4px}.tbtn{min-width:4.2em;min-height:36px;border:0;border-radius:18px;padding:0 14px;font-size:15px;font-weight:700;background:var(--fill);color:var(--mute);touch-action:manipulation}.tbtn[aria-pressed=true]{background:var(--green);color:#fff}
 .tread{display:flex;justify-content:center;align-items:baseline;gap:10px;margin-top:2px;height:40px}
 #tCents{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;min-width:4.2em}
 .tmode{font-size:15px;font-weight:600;color:var(--mute);min-width:3.5em;text-align:left}
@@ -191,7 +191,7 @@ input[type=range]{width:55%;accent-color:var(--accent);min-height:32px}
 
 <div class="tview" id="tview">
 <section class="card glass tuner" id="tuner">
-<div class="thead"><button class="tbtn" id="tOn" aria-pressed="true" aria-label="チューナー">オン</button></div>
+<div class="thead"><input type="checkbox" id="tOn" class="tg" role="switch" aria-label="チューナー"></div>
 <div class="tnote" id="tNote"><span id="tName">—</span><sub id="tOct"></sub></div>
 <svg class="tmeter" viewBox="0 0 300 150" aria-hidden="true"><path class="tz" d="M138.1 24.6A114 114 0 0 1 161.9 24.6"/><line x1="47.8" y1="79.0" x2="59.9" y2="86.0" class="tk"/><line x1="54.5" y1="68.6" x2="58.6" y2="71.6" class="tk"/><line x1="62.3" y1="59.0" x2="69.0" y2="65.1" class="tk"/><line x1="71.0" y1="50.3" x2="74.4" y2="54.0" class="tk"/><line x1="80.6" y1="42.5" x2="85.9" y2="49.8" class="tk"/><line x1="91.0" y1="35.8" x2="93.5" y2="40.1" class="tk"/><line x1="102.0" y1="30.2" x2="105.7" y2="38.4" class="tk"/><line x1="113.5" y1="25.8" x2="115.1" y2="30.5" class="tk"/><line x1="125.5" y1="22.6" x2="127.3" y2="31.4" class="tk"/><line x1="137.7" y1="20.6" x2="138.2" y2="25.6" class="tk"/><line x1="150.0" y1="20.0" x2="150.0" y2="34.0" class="tk z"/><line x1="162.3" y1="20.6" x2="161.8" y2="25.6" class="tk"/><line x1="174.5" y1="22.6" x2="172.7" y2="31.4" class="tk"/><line x1="186.5" y1="25.8" x2="184.9" y2="30.5" class="tk"/><line x1="198.0" y1="30.2" x2="194.3" y2="38.4" class="tk"/><line x1="209.0" y1="35.8" x2="206.5" y2="40.1" class="tk"/><line x1="219.4" y1="42.5" x2="214.1" y2="49.8" class="tk"/><line x1="229.0" y1="50.3" x2="225.6" y2="54.0" class="tk"/><line x1="237.7" y1="59.0" x2="231.0" y2="65.1" class="tk"/><line x1="245.5" y1="68.6" x2="241.4" y2="71.6" class="tk"/><line x1="252.2" y1="79.0" x2="240.1" y2="86.0" class="tk"/><text x="35.7" y="76.0">−50</text><text x="84.0" y="27.7">−25</text><text x="216.0" y="27.7">+25</text><text x="264.3" y="76.0">+50</text><g id="tNeedle"><line x1="150" y1="138" x2="150" y2="26"/><circle cx="150" cy="138" r="6"/></g></svg>
 <div class="tread"><span id="tCents">—</span><span class="tmode" id="tMode"></span></div>
@@ -854,8 +854,8 @@ function tRelease(){
 }
 // 画面を切り替えただけなら、しばらくマイクを開いたままにしておく
 function tStop(){tDetach();clearTimeout(tRelT);if(tStream)tRelT=setTimeout(tRelease,60000)}
-function tOnUI(){const b=$('tOn');b.setAttribute('aria-pressed',S.tOn);b.textContent=S.tOn?'オン':'オフ'}
-$('tOn').addEventListener('click',()=>{S.tOn=!S.tOn;tOnUI();save();if(S.tOn){if(document.body.dataset.view==='tu')tStart()}else{tRelease();tOffUI()}});
+function tOnUI(){$('tOn').checked=S.tOn}
+$('tOn').addEventListener('change',()=>{S.tOn=$('tOn').checked;save();if(S.tOn){if(document.body.dataset.view==='tu')tStart()}else{tRelease();tOffUI()}});
 function setView(v){
   if(v==='tu'&&document.body.dataset.view!=='tu'&&kbReady){S.left=leftMidi();save();kbReady=false}
   document.body.dataset.view=v;$('vseg').dataset.v=v;
