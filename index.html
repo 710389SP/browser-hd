@@ -273,15 +273,15 @@ const $=id=>document.getElementById(id);
 let ctx=null,out=null,clk=null,noiseBuf=null,curRoot=null,curDet=null;
 const pool=[],held=new Map(),muted=new Set(),waves={};
 function wave(n){if(!waves[n]){const im=new Float32Array(HARM[n]),re=new Float32Array(im.length);waves[n]=ctx.createPeriodicWave(re,im)}return waves[n]}
-let silentEl=null,msPaused=false,msWasM=false,msLast='';
+let silentEl=null,msPaused=false,msWasM=false,msLast='',msH=null;
+// ロック画面の操作ボタンの登録／解除（解除すると iPhone・iPad で「再生中」に残りにくくなる）
+function msBind(on){const M=navigator.mediaSession;if(!M||!msH)return;for(const a of ['play','pause','stop'])try{M.setActionHandler(a,on?msH[a]:null)}catch(e){}}
 // ロック画面・通知の「再生中」表示と、そこからの再生／一時停止
 function msInit(){
   const M=navigator.mediaSession;if(!M)return;
   const pause=()=>{msPaused=true;msWasM=mOn;if(mOn)mStop();if(ctx)ctx.suspend().catch(()=>{});if(silentEl)silentEl.pause();M.playbackState='paused';msMeta()};
   const play=()=>{msPaused=false;if(ctx)ctx.resume().catch(()=>{});if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}M.playbackState='playing';msPos();if(msWasM&&!mOn)mStart();msWasM=false;msMeta()};
-  try{M.setActionHandler('play',play)}catch(e){}
-  try{M.setActionHandler('pause',pause)}catch(e){}
-  try{M.setActionHandler('stop',pause)}catch(e){}
+  msH={play,pause,stop:pause};msBind(true);
   for(const a of ['seekbackward','seekforward','seekto','previoustrack','nexttrack'])try{M.setActionHandler(a,null)}catch(e){}
   M.playbackState='playing';msMeta();msPos();
   if(silentEl)silentEl.addEventListener('playing',msPos);
@@ -730,17 +730,22 @@ let bgOff=false,tWas=false,silentUrl='';
 function bgSleep(){
   bgOff=true;
   if(silentEl){silentUrl=silentEl.getAttribute('src')||silentUrl;silentEl.pause();silentEl.removeAttribute('src');try{silentEl.load()}catch(e){}}
-  const M=navigator.mediaSession;if(M){try{M.metadata=null;M.playbackState='none'}catch(e){}}
+  const M=navigator.mediaSession;if(M){msBind(false);try{M.metadata=null;M.playbackState='none'}catch(e){}}
   msLast='';if(ctx)ctx.suspend().catch(()=>{});
+  // iOS: 「再生」用の音声区分のままだと、ロック画面に再生中として残るので、区分を戻す
+  try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}
 }
 function bgWake(){
   if(!bgOff)return;bgOff=false;
+  try{if(navigator.audioSession)navigator.audioSession.type=tStream?'play-and-record':'playback'}catch(e){}
+  msBind(true);
   if(silentEl&&silentUrl&&!silentEl.getAttribute('src'))silentEl.src=silentUrl;
   if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
   if(silentEl&&!msPaused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
   const M=navigator.mediaSession;if(M&&!msPaused){try{M.playbackState='playing'}catch(e){}msPos()}
   msMeta();
 }
+window.addEventListener('pagehide',()=>{if(!sounding()&&!bgOff)bgSleep()});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(tStream){tWas=true;tStop()}if(mOn&&ctx)sched();if(!sounding())bgSleep();return}
   bgWake();if(tWas){tWas=false;if(document.body.dataset.view==='tu')tStart()}
