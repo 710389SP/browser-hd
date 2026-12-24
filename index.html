@@ -279,8 +279,8 @@ function msBind(on){const M=navigator.mediaSession;if(!M||!msH)return;for(const 
 // ロック画面・通知の「再生中」表示と、そこからの再生／一時停止
 function msInit(){
   const M=navigator.mediaSession;if(!M)return;
-  const pause=()=>{msPaused=true;msWasM=mOn;if(mOn)mStop();if(ctx)ctx.suspend().catch(()=>{});if(silentEl)silentEl.pause();M.playbackState='paused';msMeta()};
-  const play=()=>{msPaused=false;if(ctx)ctx.resume().catch(()=>{});if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}M.playbackState='playing';msPos();if(msWasM&&!mOn)mStart();msWasM=false;msMeta()};
+  const pause=()=>{msPaused=true;msWasM=mOn;if(mOn)mStop();if(out)ramp(out.gain,0,.02);if(silentEl)silentEl.pause();M.playbackState='paused';msMeta()};
+  const play=()=>{msPaused=false;if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(out)ramp(out.gain,S.vol*S.vol,.03);M.playbackState='playing';msPos();const wm=msWasM;msWasM=false;ensureCtx().then(()=>{if(wm&&!mOn&&!msPaused)mStart()});msMeta()};
   msH={play,pause,stop:pause};msBind(true);
   for(const a of ['seekbackward','seekforward','seekto','previoustrack','nexttrack'])try{M.setActionHandler(a,null)}catch(e){}
   M.playbackState='playing';msMeta();msPos();
@@ -325,6 +325,32 @@ function audio(){
   }
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
   return ctx;
+}
+// 音の処理が止まったまま戻らないとき（iPhone・iPadで画面を閉じた後など）は作り直す
+function ctxRebuild(){
+  const ws=[...held.keys()],mu=new Set(muted),wasT=!!tStream,rp=rtOn;
+  if(wasT)tStop();
+  if(silentEl){try{silentEl.pause()}catch(e){}}
+  try{ctx.close()}catch(e){}
+  ctx=null;pool.length=0;rtOsc=null;rtG=null;held.clear();
+  audio();if(msPaused&&out)out.gain.value=0;
+  ws.forEach(w=>noteOn(w));mu.forEach(w=>{if(held.has(w))muted.add(w)});update();
+  if(rp!==null){rtOn=null;rtEls[rp].classList.remove('on');rtPlay(rp)}
+  if(mOn){for(const x of steps)if(x.o)try{x.o.stop(0)}catch(e){}steps=[];marks=[];sub=0;next=ctx.currentTime+.05}
+  if(wasT&&document.body.dataset.view==='tu')tStart();
+}
+let ctxStuck=false;
+function ensureCtx(){
+  audio();
+  if(ctx.state==='running')return Promise.resolve();
+  if(ctx.state==='interrupted'||ctxStuck){ctxStuck=false;ctxRebuild()}
+  try{ctx.resume().catch(()=>{})}catch(e){}
+  return new Promise(res=>{
+    const t0=performance.now(),iv=setInterval(()=>{
+      if(ctx.state==='running'){clearInterval(iv);res();return}
+      if(performance.now()-t0>450){clearInterval(iv);ctxRebuild();try{ctx.resume().catch(()=>{})}catch(e){}ctxStuck=ctx.state!=='running';res()}
+    },40);
+  });
 }
 function ramp(p,v,tc){
   const t=ctx.currentTime;
@@ -708,7 +734,7 @@ function vis(){
 function mStart(){audio();mOn=true;beat=0;sub=0;marks=[];steps=[];pLast=0;pendDraw(-1,0,'');
   // 押した瞬間に1拍目が鳴るよう、音の準備ができてすぐの時刻から刻む
   const go=()=>{if(!mOn||timer)return;next=ctx.currentTime+.005;sched();timer=setInterval(sched,25)};
-  if(ctx.state==='running')go();else{ctx.resume().then(go,go);setTimeout(go,300)}raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run');msMeta()}
+  if(ctx.state==='running')go();else ensureCtx().then(go);raf=requestAnimationFrame(vis);$('mGo').textContent='ストップ';$('mGo').classList.add('run');msMeta()}
 function mStop(){mOn=false;clearInterval(timer);timer=null;if(ctx){const now=ctx.currentTime;for(const x of steps)if(x.o&&x.t>now)try{x.o.stop(0)}catch(e){}}steps=[];cancelAnimationFrame(raf);$('mGo').textContent='スタート';$('mGo').classList.remove('run');[...$('dots').children].forEach(d=>d.classList.remove('hit'));pLast=0;pendDraw(0,0,'');msMeta()}
 // 指が触れた瞬間に反応させる（離すまで待たない）。キーボード操作はclickで
 const press=(el,f)=>{el.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();f()});el.addEventListener('click',e=>{if(e.detail===0)f();else if(ctx&&ctx.state!=='running')audio()})};
@@ -749,11 +775,11 @@ window.addEventListener('pagehide',()=>{if(!sounding()&&!bgOff)bgSleep()});
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(tStream){tWas=true;tStop()}if(mOn&&ctx)sched();if(!sounding())bgSleep();return}
   bgWake();if(tWas){tWas=false;if(document.body.dataset.view==='tu')tStart()}
-  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  if(ctx&&ctx.state!=='running')ensureCtx();
   if(silentEl&&silentEl.paused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
   rewind();if(mOn){cancelAnimationFrame(raf);raf=requestAnimationFrame(vis)}
 });
-document.addEventListener('pointerdown',()=>{bgWake();if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(msPaused){msPaused=false;if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(navigator.mediaSession)navigator.mediaSession.playbackState='playing';msMeta()}},true);
+document.addEventListener('pointerdown',()=>{bgWake();if(ctx&&(ctx.state==='interrupted'||ctxStuck)){ctxStuck=false;ctxRebuild()}if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});if(msPaused){msPaused=false;if(out)ramp(out.gain,S.vol*S.vol,.03);if(silentEl){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}if(navigator.mediaSession)navigator.mediaSession.playbackState='playing';msMeta()}},true);
 
 /* ---------- tuner ---------- */
 let tStream=null,tSrc=null,tAn=null,tBuf=null,tRaf=0,tLastT=0,tLastHit=0;const tHist=[];
